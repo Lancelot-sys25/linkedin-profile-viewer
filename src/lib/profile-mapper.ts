@@ -85,8 +85,56 @@ const RawApifyProfileSchema = z.object({
   skills: z.array(RawSkillSchema).optional().nullable(),
 });
 
-function extractText(value?: string | null): string | undefined {
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  hellip: "…",
+  bull: "•",
+  middot: "·",
+};
+
+/**
+ * Giải mã các HTML entity phổ biến (vd: &amp;, &quot;, &#39;, &#x27;)
+ * do LinkedIn/Apify trả về trong văn bản thô.
+ */
+export function decodeHtmlEntities(input: string): string {
+  return input.replace(
+    /&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g,
+    (match, entity: string) => {
+      if (entity.startsWith("#x") || entity.startsWith("#X")) {
+        const code = Number.parseInt(entity.slice(2), 16);
+        return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : match;
+      }
+      if (entity.startsWith("#")) {
+        const code = Number.parseInt(entity.slice(1), 10);
+        return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : match;
+      }
+      return NAMED_HTML_ENTITIES[entity.toLowerCase()] ?? match;
+    }
+  );
+}
+
+function extractUrl(value?: string | null): string | undefined {
   const cleaned = value?.trim();
+  return cleaned ? cleaned : undefined;
+}
+
+function extractText(value?: string | null): string | undefined {
+  const cleaned = value ? decodeHtmlEntities(value).trim() : undefined;
   return cleaned ? cleaned : undefined;
 }
 
@@ -94,8 +142,8 @@ function extractImageUrl(
   value?: z.infer<typeof ImageValueSchema> | null
 ): string | undefined {
   if (!value) return undefined;
-  if (typeof value === "string") return extractText(value);
-  return extractText(value.url);
+  if (typeof value === "string") return extractUrl(value);
+  return extractUrl(value.url);
 }
 
 function extractDate(
@@ -190,7 +238,7 @@ export function mapApifyProfile(
 
   return {
     username: extractText(raw.publicIdentifier)?.toLowerCase() ?? fallback.username,
-    profileUrl: extractText(raw.linkedinUrl) ?? fallback.canonicalUrl,
+    profileUrl: extractUrl(raw.linkedinUrl) ?? fallback.canonicalUrl,
     fullName,
     headline: extractText(raw.headline) ?? "LinkedIn Member",
     location: extractLocation(raw.location),

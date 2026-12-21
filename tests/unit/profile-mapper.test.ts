@@ -89,4 +89,44 @@ describe("mapApifyProfile", () => {
     expect(mapApifyProfile({ headline: "No name" }, FALLBACK)).toBeNull();
     expect(mapApifyProfile(null, FALLBACK)).toBeNull();
   });
+
+  it("decodes HTML entities in profile text fields", () => {
+    const raw = {
+      fullName: "Nguyen Hoang Phuc",
+      headline: "Backend Developer &amp; C# Enthusiast",
+      about:
+        "Focusing on ASP.NET Core &amp; C#. Built &quot;REST APIs&quot; &amp; full-stack apps &#39;end-to-end&#x27;.",
+      experience: [
+        {
+          position: "R&amp;D Intern",
+          companyName: "Foo &amp; Bar Corp",
+          description: "Worked on C# &lt;3 &amp; SQL Server.",
+        },
+      ],
+      education: [
+        {
+          schoolName: "FPT University",
+          fieldOfStudy: "Software Engineering &amp; AI",
+        },
+      ],
+      skills: ["ASP.NET Core &amp; C#", "CI/CD &amp; Docker"],
+    };
+
+    const result = mapApifyProfile(raw, FALLBACK);
+
+    expect(result).not.toBeNull();
+    expect(result?.headline).toBe("Backend Developer & C# Enthusiast");
+    expect(result?.about).toBe(
+      `Focusing on ASP.NET Core & C#. Built "REST APIs" & full-stack apps 'end-to-end'.`
+    );
+    expect(result?.experience[0].title).toBe("R&D Intern");
+    expect(result?.experience[0].company).toBe("Foo & Bar Corp");
+    expect(result?.experience[0].description).toBe(
+      "Worked on C# <3 & SQL Server."
+    );
+    expect(result?.education[0].fieldOfStudy).toBe(
+      "Software Engineering & AI"
+    );
+    expect(result?.skills).toEqual(["ASP.NET Core & C#", "CI/CD & Docker"]);
+  });
 });
