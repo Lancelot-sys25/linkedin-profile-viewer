@@ -41,8 +41,9 @@ export class ApifyLinkedInProvider implements LinkedInProvider {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          profileUrls: [canonicalUrl],
+                body: JSON.stringify({
+          profileScraperMode: "Profile details no email ($4 per 1k)",
+          urls: [canonicalUrl],
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
         cache: "no-store",
