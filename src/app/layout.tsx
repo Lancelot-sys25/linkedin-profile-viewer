@@ -18,7 +18,11 @@ export const metadata: Metadata = {
     "Paste a LinkedIn profile URL to inspect professional experience, education, and skills.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
